@@ -1,0 +1,16 @@
+fastapi
+pydantic
+pydantic-settings
+uvicorn[standard]
+sqlalchemy
+asyncpg
+alembic
+psycopg[binary]
+python-dotenv
+langchain
+langchain-core
+langchain-openai
+httpx
+python-multipart
+tenacity
+greenlet
