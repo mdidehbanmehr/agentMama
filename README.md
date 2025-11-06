@@ -42,17 +42,17 @@ The API listens on `http://localhost:8000`.
 
 ### 5. Use the Endpoints
 - `GET /healthz` – sanity check
-- `POST /products/ingest` – fetch feed, upsert products, validate, and log summary
-- `GET /products/{product_id}/improve-title` – rewrite and persist a title via LangChain/OpenAI
+- `POST /products/ingest` – fetch the HEfitness feed and store products in PostgreSQL
+- `GET /products/improve-titles` – preview AI-improved titles for all products with weak titles (no DB writes). Response includes total product count, number of flagged items, and a list of proposed improved titles.
 
 Example curl sequence:
 ```bash
 curl -X POST http://localhost:8000/products/ingest
-curl http://localhost:8000/products/<uuid>/improve-title
+curl http://localhost:8000/products/improve-titles
 ```
 
 ### 6. Run the Integration Tests
 ```bash
 pytest
 ```
-Tests stub out network and OpenAI calls, so they run offline. Set `OPENAI_API_KEY` before running if you want to use the real model.
+Tests call the real services (feed, database, OpenAI). Ensure PostgreSQL is running and `OPENAI_API_KEY` is set before executing.
