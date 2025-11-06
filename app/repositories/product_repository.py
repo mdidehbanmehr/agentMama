@@ -1,4 +1,5 @@
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,3 +36,8 @@ async def upsert_products(session: AsyncSession, products: list[dict[str, Any]])
 async def list_products(session: AsyncSession) -> list[Product]:
     result = await session.execute(select(Product))
     return result.scalars().all()
+
+
+async def get_product_by_id(session: AsyncSession, product_id: UUID) -> Product | None:
+    result = await session.execute(select(Product).where(Product.id == product_id))
+    return result.scalar_one_or_none()

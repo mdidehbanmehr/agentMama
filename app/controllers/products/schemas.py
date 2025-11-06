@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, HttpUrl
+from pydantic import BaseModel, Field, HttpUrl
 
 
 class ProductBase(BaseModel):
@@ -54,3 +54,38 @@ class ImproveTitleResponse(BaseModel):
     improved_title: str
     model: str
     metadata: dict[str, Any] | None = None
+
+
+class MarketingProductSummary(BaseModel):
+    product_id: uuid.UUID
+    product_name: str | None = None
+    product_group: str | None = None
+    manufacturer: str | None = None
+    model: str | None = None
+    description: str | None = None
+
+
+class ProductMarketingAssetsRequest(BaseModel):
+    product_id: uuid.UUID
+
+
+class ProductMarketingChannelAssets(BaseModel):
+    google_ads_headline: str
+    instagram_caption: str
+    short_form_video_script: str
+
+
+class ProductMarketingAssetsResponse(BaseModel):
+    product: MarketingProductSummary
+    assets: ProductMarketingChannelAssets
+    model: str
+
+
+class BlogOutlineRequest(BaseModel):
+    category: str = Field(..., min_length=1)
+
+
+class BlogOutlineResponse(BaseModel):
+    category: str
+    blog_post: str
+    model: str

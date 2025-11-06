@@ -44,11 +44,15 @@ The API listens on `http://localhost:8000`.
 - `GET /healthz` – sanity check
 - `POST /products/ingest` – fetch the HEfitness feed and store products in PostgreSQL
 - `GET /products/improve-titles` – preview AI-improved titles for all products with weak titles (no DB writes). Response includes total product count, number of flagged items, and a list of proposed improved titles.
+- `POST /products/marketing-assets` – submit a `product_id` and receive a single Google Ads headline, Instagram caption, and short-form video script tailored to that product.
+- `POST /products/blog-outline` – provide a category name to generate a markdown blog post that highlights up to two products detected in that category.
 
 Example curl sequence:
 ```bash
 curl -X POST http://localhost:8000/products/ingest
 curl http://localhost:8000/products/improve-titles
+curl -X POST http://localhost:8000/products/marketing-assets -H "Content-Type: application/json" -d '{"product_id": "<uuid>"}'
+curl -X POST http://localhost:8000/products/blog-outline -H "Content-Type: application/json" -d '{"category": "HEfitness"}'
 ```
 
 ### 6. Run the Integration Tests

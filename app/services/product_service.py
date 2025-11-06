@@ -11,10 +11,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..config import settings
 from ..models import Product
 from ..repositories import product_repository
-from .llm_service import generate_title
+from .llm_service import (
+    BlogOutlineChainInput,
+    ProductChannelChainInput,
+    generate_blog_outline,
+    generate_product_channel_assets,
+    generate_title,
+)
 from ..controllers.products.schemas import (
     ImproveTitlesResponse,
     ImprovedTitleSample,
+    ProductMarketingAssetsRequest,
+    ProductMarketingAssetsResponse,
+    ProductMarketingChannelAssets,
+    MarketingProductSummary,
+    BlogOutlineRequest,
+    BlogOutlineResponse,
     ValidationIssue,
 )
 
@@ -147,4 +159,90 @@ async def preview_improved_titles(session: AsyncSession) -> ImproveTitlesRespons
         flagged_products=len(validation_issues),
         improved_count=len(improved_examples),
         improved_examples=improved_examples,
+    )
+
+
+async def generate_product_marketing_assets(
+    session: AsyncSession, request: ProductMarketingAssetsRequest
+) -> ProductMarketingAssetsResponse:
+    product = await product_repository.get_product_by_id(session, request.product_id)
+    if product is None:
+        raise RuntimeError("Product not found.")
+    if not product.product_name:
+        raise RuntimeError("Selected product is missing a title.")
+    if not product.description:
+        raise RuntimeError("Selected product is missing a description.")
+
+    chain_input = ProductChannelChainInput(
+        title=product.product_name,
+        description=(product.description or "")[:600],
+        category=product.product_group or "General",
+        manufacturer=product.manufacturer or "",
+        model=product.model or "",
+    )
+
+    result = await generate_product_channel_assets(chain_input)
+
+    return ProductMarketingAssetsResponse(
+        product=MarketingProductSummary(
+            product_id=product.id,
+            product_name=product.product_name,
+            product_group=product.product_group,
+            manufacturer=product.manufacturer,
+            model=product.model,
+            description=(product.description or "")[:300],
+        ),
+        assets=ProductMarketingChannelAssets(**result.assets.model_dump()),
+        model=settings.openai_model,
+    )
+
+
+async def generate_category_blog_outline(
+    session: AsyncSession, request: BlogOutlineRequest
+) -> BlogOutlineResponse:
+    products = await product_repository.list_products(session)
+    category_lower = request.category.lower()
+
+    talking_points: list[str] = []
+    highlight_products: list[tuple[str, str]] = []
+    highlight_names: list[str] = []
+    for product in products:
+        product_category = (product.product_group or "").lower()
+        if category_lower in product_category or product_category in category_lower:
+            snippet = product.description or product.product_name or ""
+            if snippet:
+                talking_points.append(f"{product.product_name or 'Product'}: {snippet[:200]}")
+            if len(highlight_products) < 2:
+                highlight_products.append((product.product_name or "Product", (product.description or "")[:200]))
+                highlight_names.append(product.product_name or "Product")
+        if len(talking_points) >= 8:
+            break
+
+    if not talking_points:
+        talking_points.append(
+            f"Highlight common customer questions and trends for {request.category} products."
+        )
+    if not highlight_products:
+        placeholder = (
+            f"{request.category} hero product",
+            "Beskriv produktens hållbarhet, användningsområden och kundnytta.",
+        )
+        highlight_products.append(placeholder)
+        highlight_names.append(placeholder[0])
+
+    chain_input = BlogOutlineChainInput(
+        category=request.category,
+        talking_points=talking_points,
+        highlight_products=[
+            f"{name}: {snippet}" for name, snippet in highlight_products
+        ],
+        product_names=highlight_names,
+    )
+
+    result = await generate_blog_outline(chain_input)
+
+    return BlogOutlineResponse(
+        category=request.category,
+        blog_post=result.blog_post,
+        model=settings.openai_model,
     )
